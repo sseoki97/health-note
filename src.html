@@ -123,7 +123,7 @@ td.r,th.r{text-align:end;white-space:nowrap}
 {
 const $=s=>document.querySelector(s);
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const VER=13;// 고칠 때마다 1씩 올리기 (release.sh가 확인)
+const VER=14;// 고칠 때마다 1씩 올리기 (release.sh가 확인)
 const NA=window.Native;let SEED={};try{SEED=JSON.parse(NA.seed()||'{}')||{}}catch(e){}
 const LS={get(k,d){try{const v=NA.get(k);return v?JSON.parse(v):d}catch(e){return d}},set(k,v){if(v==null)NA.del(k);else if(!NA.set(k,JSON.stringify(v)))throw Error('save')}};
 const E=(n,sets,rmin,rmax,step,assist)=>({n,sets,rmin,rmax,step,assist:!!assist});
@@ -419,7 +419,7 @@ function fig(name,t,ghost){const sp=specOf(name),[k,v]=(sp.k||'').split(':'),m=M
  if(ghost)o+=`<g opacity=".2">${pose(m,m.A,null,at,null)}</g>`;
  return o+pose(m,lerpQ(m.A,m.B,t),mm,at,m.cb)}
 // 3D 운동 그림: motion/*.webp 를 release.sh가 MOTB에 넣음. 그림이 없는 운동은 기존 선 그림
-const MOT={'랫풀다운':'lat_pulldown','어시스트 풀업':'assisted_pullup','원암 하이로우':'machine_high_row','시티드 케이블 로우':'seated_cable_row','티바 로우 머신':'t_bar_row','암 풀다운':'straight_arm_pulldown','백 익스텐션':'back_extension','데드리프트':'barbell_deadlift',
+const MOT={'랫풀다운':'lat_pulldown','어시스트 풀업':'assisted_pullup','원암 하이로우':'one_arm_high_row','시티드 케이블 로우':'seated_cable_row','티바 로우 머신':'t_bar_row','암 풀다운':'straight_arm_pulldown','백 익스텐션':'back_extension','데드리프트':'barbell_deadlift',
 '머신 체스트프레스':'machine_chest_press','인클라인 머신 프레스':'incline_chest_press','펙덱 플라이':'pec_deck_fly','케이블 크로스오버':'cable_crossover','어시스트 딥스':'assisted_dips','바벨 벤치프레스':'bench_press',
 '레그프레스':'leg_press','레그프레스(원판)':'leg_press','레그 익스텐션':'leg_extension','레그컬':'seated_leg_curl','라잉 레그컬':'lying_leg_curl','핵스쿼트 머신':'hack_squat','힙 어브덕션':'hip_abduction','카프 레이즈':'standing_calf_raise',
 '머신 숄더프레스':'machine_shoulder_press','시티드 사이드 레터럴 레이즈':'seated_lateral_raise','인클라인 덤벨프레스':'incline_dumbbell_press','리버스 펙덱':'reverse_pec_deck','로프 푸시다운':'rope_pushdown','힙 어덕션':'hip_adduction','해머컬':'hammer_curl','케이블 컬':'cable_curl','수평 레그프레스':'horizontal_leg_press'},motU={};
