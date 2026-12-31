@@ -118,7 +118,7 @@ td.r,th.r{text-align:end;white-space:nowrap}
 {
 const $=s=>document.querySelector(s);
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const VER=6;// 고칠 때마다 1씩 올리기 (release.sh가 확인)
+const VER=7;// 고칠 때마다 1씩 올리기 (release.sh가 확인)
 const NA=window.Native;let SEED={};try{SEED=JSON.parse(NA.seed()||'{}')||{}}catch(e){}
 const LS={get(k,d){try{const v=NA.get(k);return v?JSON.parse(v):d}catch(e){return d}},set(k,v){if(v==null)NA.del(k);else if(!NA.set(k,JSON.stringify(v)))throw Error('save')}};
 const E=(n,sets,rmin,rmax,step,assist)=>({n,sets,rmin,rmax,step,assist:!!assist});
@@ -488,6 +488,13 @@ const dragEnd=()=>{if(!drag)return;const{it,box,kind}=drag;drag=null;it.classLis
  else if(kind==='wo'&&draft){draft.ex=order.map(i=>draft.ex[i]);LS.set('gym-draft',draft)}
  render()};
 document.addEventListener('pointerup',dragEnd);document.addEventListener('pointercancel',dragEnd);
+// 루틴 배포: tag가 바뀌면 한 번만 적용. 월 상체와 직접 만든 루틴은 그대로 두고 이전 루틴은 gym-routine-old에 남김
+const RT={tag:'r1',days:[{"ex":[{"assist":false,"n":"랫풀다운","rmax":12,"rmin":10,"sets":3,"step":2.5},{"assist":true,"n":"어시스트 풀업","rmax":10,"rmin":8,"sets":3,"step":5},{"assist":false,"n":"원암 하이로우","rmax":10,"rmin":6,"sets":3,"step":2.5},{"assist":false,"n":"시티드 케이블 로우","rmax":12,"rmin":10,"sets":3,"step":2.5},{"assist":false,"n":"머신 숄더프레스","rmax":12,"rmin":8,"sets":3,"step":2.5},{"assist":false,"n":"시티드 사이드 레터럴 레이즈","rmax":15,"rmin":12,"sets":4,"step":1},{"assist":false,"n":"암 풀다운","rmax":12,"rmin":8,"sets":2,"step":2.5},{"assist":false,"n":"머신 체스트프레스","rmax":12,"rmin":8,"sets":2,"step":2.5},{"assist":false,"n":"티바 로우 머신","rmax":12,"rmin":8,"sets":3,"step":2.5}],"id":"A","name":"월 상체"},{"id":"B","name":"화 하체","rest":150,"ex":[{"n":"힙 어덕션","sets":2,"rmin":12,"rmax":15,"step":5,"assist":false},{"n":"힙 어브덕션","sets":2,"rmin":12,"rmax":15,"step":5,"assist":false},{"n":"레그프레스","sets":3,"rmin":8,"rmax":10,"step":5,"assist":false},{"n":"수평 레그프레스","sets":3,"rmin":8,"rmax":10,"step":5,"assist":false},{"n":"라잉 레그컬","sets":3,"rmin":8,"rmax":10,"step":2.5,"assist":false},{"n":"레그 익스텐션","sets":3,"rmin":8,"rmax":10,"step":2.5,"assist":false},{"n":"카프 레이즈","sets":3,"rmin":12,"rmax":20,"step":5,"assist":false},{"n":"바벨컬","sets":2,"rmin":8,"rmax":10,"step":2.5,"assist":false}]},{"id":"C","name":"목 상체","ex":[{"n":"랫풀다운","sets":3,"rmin":8,"rmax":12,"step":2.5,"assist":false},{"n":"인클라인 덤벨프레스","sets":3,"rmin":8,"rmax":10,"step":2,"assist":false},{"n":"머신 체스트프레스","sets":3,"rmin":8,"rmax":10,"step":2.5,"assist":false},{"n":"머신 숄더프레스","sets":3,"rmin":8,"rmax":12,"step":2.5,"assist":false},{"n":"시티드 사이드 레터럴 레이즈","sets":4,"rmin":12,"rmax":15,"step":1,"assist":false},{"n":"리버스 펙덱","sets":3,"rmin":10,"rmax":12,"step":2.5,"assist":false},{"n":"펙덱 플라이","sets":3,"rmin":10,"rmax":12,"step":2.5,"assist":false},{"n":"오버헤드 트라이셉스 익스텐션","sets":3,"rmin":10,"rmax":12,"step":2,"assist":false}]},{"id":"D4","name":"금 하체","rest":150,"ex":[{"n":"힙 어덕션","sets":2,"rmin":12,"rmax":15,"step":5,"assist":false},{"n":"힙 어브덕션","sets":2,"rmin":12,"rmax":15,"step":5,"assist":false},{"n":"레그프레스","sets":3,"rmin":8,"rmax":10,"step":5,"assist":false},{"n":"수평 레그프레스","sets":3,"rmin":8,"rmax":10,"step":5,"assist":false},{"n":"라잉 레그컬","sets":3,"rmin":8,"rmax":10,"step":2.5,"assist":false},{"n":"레그 익스텐션","sets":3,"rmin":8,"rmax":10,"step":2.5,"assist":false},{"n":"카프 레이즈","sets":3,"rmin":12,"rmax":20,"step":5,"assist":false},{"n":"바벨컬","sets":2,"rmin":8,"rmax":10,"step":2.5,"assist":false}]}]};
+function routineIn(){if(NA.get('gym-rt')===RT.tag)return false;const c=LS.get('gym-routine',null),old=(c&&c.days)||[];
+ const done=RT.days.every(d=>old.some(x=>x.name===d.name));
+ if(!done){if(c)LS.set('gym-routine-old',c);const ids=RT.days.map(d=>d.id);
+  LS.set('gym-routine',{rest:(c&&c.rest)||90,days:RT.days.map(d=>(d.id==='A'&&old.find(x=>x.id==='A'))||d).concat(old.filter(x=>!ids.includes(x.id)))})}
+ NA.set('gym-rt',RT.tag);return !done}
 // 설치 파일에 담아 온 기록 넣기: 처음이면 전부, 이미 쓰던 앱이면 새로 생긴 날짜만
 function seedIn(){const t=NA.get('gym-seeded'),n=SEED.sessions||[];if(t===(SEED.tag||'2'))return;
  if(!t){if(SEED.routine)LS.set('gym-routine',SEED.routine);if(n.length)LS.set('gym-sessions',n);if(SEED.inbody)LS.set('gym-inbody',SEED.inbody)}
@@ -495,7 +502,7 @@ function seedIn(){const t=NA.get('gym-seeded'),n=SEED.sessions||[];if(t===(SEED.
  NA.set('gym-seeded',SEED.tag||'2')}
 (async()=>{
  let d=null;try{d=window.claude&&window.claude.use?await window.claude.use('db'):null}catch(e){}
- if(!d){seedIn();{const q=LS.get('gym-rest',0);if(q>Date.now())restEnd=q}R=LS.get('gym-routine',null);S=LS.get('gym-sessions',[]);B=LS.get('gym-inbody',{list:[]});ready={r:1,s:1,b:1};render();return}
+ if(!d){seedIn();if(routineIn())setTimeout(()=>toast('내 루틴을 넣었어요'),300);{const q=LS.get('gym-rest',0);if(q>Date.now())restEnd=q}R=LS.get('gym-routine',null);S=LS.get('gym-sessions',[]);B=LS.get('gym-inbody',{list:[]});ready={r:1,s:1,b:1};render();return}
  db=d;const timer=setTimeout(()=>{note='저장소에 아직 연결되지 않았어요. 인터넷 연결을 확인해 주세요.';render()},10000);
  const fresh=m=>{if(m&&!m.fromCache){clearTimeout(timer);if(note){note=''}}};
  const fail=()=>{clearTimeout(timer);note='저장소 연결이 끊겼어요. 페이지를 새로 열어 주세요.';render()};
