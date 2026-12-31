@@ -118,7 +118,7 @@ td.r,th.r{text-align:end;white-space:nowrap}
 {
 const $=s=>document.querySelector(s);
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const VER=3;// 고칠 때마다 1씩 올리기 (release.sh가 확인)
+const VER=4;// 고칠 때마다 1씩 올리기 (release.sh가 확인)
 const NA=window.Native;let SEED={};try{SEED=JSON.parse(NA.seed()||'{}')||{}}catch(e){}
 const LS={get(k,d){try{const v=NA.get(k);return v?JSON.parse(v):d}catch(e){return d}},set(k,v){if(v==null)NA.del(k);else if(!NA.set(k,JSON.stringify(v)))throw Error('save')}};
 const E=(n,sets,rmin,rmax,step,assist)=>({n,sets,rmin,rmax,step,assist:!!assist});
@@ -153,7 +153,7 @@ const toast=m=>{const t=$('#toast');t.textContent=m;t.classList.add('on');clearT
 const defOf=n=>{for(const d of (R?R.days:[]))for(const e of d.ex)if(e.n===n)return e;const L=LIB.find(x=>x[0]===n);return L?E(L[0],L[5],L[6],L[7],L[8],L[9]):null};
 const library=()=>[...new Set([...(R?R.days.flatMap(d=>d.ex.map(e=>e.n)):[]),...LIB.map(e=>e[0])])];
 function addEx(names){for(const n of names){if(!n||draft.ex.some(x=>x.n===n))continue;const e=defOf(n)||E(n,3,8,12,2.5),g=sugg(e);draft.ex.push({n,assist:!!e.assist,sets:Array.from({length:e.sets},()=>({w:g?g.w:'',r:'',ok:false}))})}LS.set('gym-draft',draft)}
-const setStr=(x)=>x.sets.filter(t=>t.ok).map(t=>(x.assist?'보조':'')+(t.w===''||t.w==null?'?':+t.w)+'×'+(+t.r?+t.r:'실패')).join(', ');
+const setStr=(x)=>x.sets.filter(t=>t.ok).map(t=>(x.assist?'보조':'')+(t.w===''||t.w==null?'?':+t.w)+'×'+(t.r===''||t.r==null?'횟수 미기록':+t.r?+t.r:'실패')).join(', ');
 function lastOf(n){for(const s of S){const x=(s.ex||[]).find(y=>y.n===n);if(x&&x.sets.some(t=>t.ok))return{s,x}}return null}
 function sugg(e){const L=lastOf(e.n);if(!L)return null;const ok=L.x.sets.filter(t=>t.ok&&+t.r>0&&t.w!==''&&t.w!=null);if(!ok.length)return null;
  const ws=ok.map(t=>+t.w||0),w=e.assist?Math.min(...ws):Math.max(...ws),step=+e.step||2.5;
