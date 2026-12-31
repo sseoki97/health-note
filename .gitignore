@@ -1,0 +1,4 @@
+android/o/
+*.jks
+*.apk
+seed*.json
