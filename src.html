@@ -123,7 +123,7 @@ td.r,th.r{text-align:end;white-space:nowrap}
 {
 const $=s=>document.querySelector(s);
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const VER=12;// 고칠 때마다 1씩 올리기 (release.sh가 확인)
+const VER=13;// 고칠 때마다 1씩 올리기 (release.sh가 확인)
 const NA=window.Native;let SEED={};try{SEED=JSON.parse(NA.seed()||'{}')||{}}catch(e){}
 const LS={get(k,d){try{const v=NA.get(k);return v?JSON.parse(v):d}catch(e){return d}},set(k,v){if(v==null)NA.del(k);else if(!NA.set(k,JSON.stringify(v)))throw Error('save')}};
 const E=(n,sets,rmin,rmax,step,assist)=>({n,sets,rmin,rmax,step,assist:!!assist});
@@ -155,11 +155,11 @@ function autoEnd(){const D=draft,now=Date.now();
 const md=s=>s?(+s.slice(5,7))+'/'+(+s.slice(8,10)):'';
 const fmt=sec=>Math.floor(sec/60)+':'+String(Math.floor(sec%60)).padStart(2,'0');
 const toast=m=>{const t=$('#toast');t.textContent=m;t.classList.add('on');clearTimeout(toast.t);toast.t=setTimeout(()=>t.classList.remove('on'),2600)};
-const defOf=n=>{for(const d of (R?R.days:[]))for(const e of d.ex)if(e.n===n)return e;const L=LIB.find(x=>x[0]===n);return L?E(L[0],L[5],L[6],L[7],L[8],L[9]):null};
+const defOf=n=>{for(const d of (R?[...R.days].sort((a,b)=>draft?(b.id===draft.day)-(a.id===draft.day):0):[]))for(const e of d.ex)if(e.n===n)return e;const L=LIB.find(x=>x[0]===n);return L?E(L[0],L[5],L[6],L[7],L[8],L[9]):null};
 const library=()=>[...new Set([...(R?R.days.flatMap(d=>d.ex.map(e=>e.n)):[]),...LIB.map(e=>e[0])])];
 function addEx(names){for(const n of names){if(!n||draft.ex.some(x=>x.n===n))continue;const e=defOf(n)||E(n,3,8,12,2.5),g=sugg(e);draft.ex.push({n,assist:!!e.assist,sets:Array.from({length:e.sets},()=>({w:g?g.w:'',r:'',ok:false}))})}LS.set('gym-draft',draft)}
 const setStr=(x)=>x.sets.filter(t=>t.ok).map(t=>(x.assist?'보조':'')+(t.w===''||t.w==null?'?':+t.w)+'×'+(t.r===''||t.r==null?'횟수 미기록':+t.r?+t.r:'실패')).join(', ');
-function lastOf(n){for(const s of S){const x=(s.ex||[]).find(y=>y.n===n);if(x&&x.sets.some(t=>t.ok))return{s,x}}return null}
+function lastOf(n){for(const s of S){const x=(s.ex||[]).find(y=>y.n===n);if(x&&x.sets.some(t=>t.ok&&+t.r>0))return{s,x}}return null}
 function sugg(e){const L=lastOf(e.n);if(!L)return null;const ok=L.x.sets.filter(t=>t.ok&&+t.r>0&&t.w!==''&&t.w!=null);if(!ok.length)return null;
  const ws=ok.map(t=>+t.w||0),w=e.assist?Math.min(...ws):Math.max(...ws),step=+e.step||2.5;
  const hit=ok.length>=e.sets&&ok.every(t=>+t.r>=e.rmax);
@@ -421,7 +421,8 @@ function fig(name,t,ghost){const sp=specOf(name),[k,v]=(sp.k||'').split(':'),m=M
 // 3D 운동 그림: motion/*.webp 를 release.sh가 MOTB에 넣음. 그림이 없는 운동은 기존 선 그림
 const MOT={'랫풀다운':'lat_pulldown','어시스트 풀업':'assisted_pullup','원암 하이로우':'machine_high_row','시티드 케이블 로우':'seated_cable_row','티바 로우 머신':'t_bar_row','암 풀다운':'straight_arm_pulldown','백 익스텐션':'back_extension','데드리프트':'barbell_deadlift',
 '머신 체스트프레스':'machine_chest_press','인클라인 머신 프레스':'incline_chest_press','펙덱 플라이':'pec_deck_fly','케이블 크로스오버':'cable_crossover','어시스트 딥스':'assisted_dips','바벨 벤치프레스':'bench_press',
-'레그프레스':'leg_press','레그프레스(원판)':'leg_press','레그 익스텐션':'leg_extension','레그컬':'seated_leg_curl','라잉 레그컬':'lying_leg_curl','핵스쿼트 머신':'hack_squat','힙 어브덕션':'hip_abduction','카프 레이즈':'standing_calf_raise'},motU={};
+'레그프레스':'leg_press','레그프레스(원판)':'leg_press','레그 익스텐션':'leg_extension','레그컬':'seated_leg_curl','라잉 레그컬':'lying_leg_curl','핵스쿼트 머신':'hack_squat','힙 어브덕션':'hip_abduction','카프 레이즈':'standing_calf_raise',
+'머신 숄더프레스':'machine_shoulder_press','시티드 사이드 레터럴 레이즈':'seated_lateral_raise','인클라인 덤벨프레스':'incline_dumbbell_press','리버스 펙덱':'reverse_pec_deck','로프 푸시다운':'rope_pushdown','힙 어덕션':'hip_adduction','해머컬':'hammer_curl','케이블 컬':'cable_curl','수평 레그프레스':'horizontal_leg_press'},motU={};
 function motUrl(n){const k=MOT[n],b=k&&window.MOTB[k];if(!b)return '';if(!motU[k]){const s=atob(b),u=new Uint8Array(s.length);for(let i=0;i<s.length;i++)u[i]=s.charCodeAt(i);motU[k]=URL.createObjectURL(new Blob([u],{type:'image/webp'}))}return motU[k]}
 function motIn(){document.querySelectorAll('svg.mq,svg.mini').forEach(s=>{const u=motUrl(s.dataset.n);if(!u)return;const i=new Image();i.className=s.getAttribute('class');i.alt='';i.onerror=()=>i.replaceWith(s);i.src=u;s.replaceWith(i)})}
 document.addEventListener('click',ev=>{const z=$('#zoom');if(!z.hidden){z.hidden=true;ev.stopPropagation();return}const m=ev.target.closest('img.mq');if(m){z.firstChild.src=m.src;z.hidden=false;ev.stopPropagation()}},true);
