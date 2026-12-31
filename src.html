@@ -123,7 +123,7 @@ td.r,th.r{text-align:end;white-space:nowrap}
 {
 const $=s=>document.querySelector(s);
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const VER=11;// 고칠 때마다 1씩 올리기 (release.sh가 확인)
+const VER=12;// 고칠 때마다 1씩 올리기 (release.sh가 확인)
 const NA=window.Native;let SEED={};try{SEED=JSON.parse(NA.seed()||'{}')||{}}catch(e){}
 const LS={get(k,d){try{const v=NA.get(k);return v?JSON.parse(v):d}catch(e){return d}},set(k,v){if(v==null)NA.del(k);else if(!NA.set(k,JSON.stringify(v)))throw Error('save')}};
 const E=(n,sets,rmin,rmax,step,assist)=>({n,sets,rmin,rmax,step,assist:!!assist});
