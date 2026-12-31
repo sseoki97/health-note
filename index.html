@@ -15,6 +15,7 @@
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Noto Sans KR",system-ui,sans-serif;overflow-x:clip;padding-bottom:calc(110px + env(safe-area-inset-bottom))}
 .wrap{max-width:720px;margin:0 auto;padding-inline:max(16px,env(safe-area-inset-left))}
 header{background:var(--head);color:#f4f4f1;padding-top:env(safe-area-inset-top);position:sticky;top:0;z-index:5}
+#bk{width:48px;height:44px;margin:-4px 0 -4px -10px;border:0;background:none;color:inherit;font-size:28px;line-height:1;cursor:pointer;flex:none}#bk[hidden]{display:none}.hd h1{flex:1}
 .hd{display:flex;align-items:center;justify-content:space-between;gap:12px;padding-top:14px}
 h1{font:700 32px/1.05 "Barlow Condensed","Noto Sans KR",sans-serif;margin:0}
 h1 i{color:var(--red);font-style:normal}
@@ -106,7 +107,7 @@ td.r,th.r{text-align:end;white-space:nowrap}
 @media(prefers-reduced-motion:reduce){#toast{transition:none}}
 </style></head><body>
 <header><div class="wrap">
-<div class="hd"><h1>헬스 <i>노트</i></h1><div class="clock num" id="clock"></div></div>
+<div class="hd"><button id="bk" data-act="home" aria-label="내 루틴으로 뒤로가기" hidden>←</button><h1>헬스 <i>노트</i></h1><div class="clock num" id="clock"></div></div>
 <div class="prog" id="pbar" hidden><b id="pfill"></b></div>
 <nav role="tablist">
 <button data-tab="today" aria-selected="true">운동</button><button data-tab="hist">기록</button><button data-tab="body">인바디</button><button data-tab="set">설정</button>
@@ -118,7 +119,7 @@ td.r,th.r{text-align:end;white-space:nowrap}
 {
 const $=s=>document.querySelector(s);
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const VER=8;// 고칠 때마다 1씩 올리기 (release.sh가 확인)
+const VER=9;// 고칠 때마다 1씩 올리기 (release.sh가 확인)
 const NA=window.Native;let SEED={};try{SEED=JSON.parse(NA.seed()||'{}')||{}}catch(e){}
 const LS={get(k,d){try{const v=NA.get(k);return v?JSON.parse(v):d}catch(e){return d}},set(k,v){if(v==null)NA.del(k);else if(!NA.set(k,JSON.stringify(v)))throw Error('save')}};
 const E=(n,sets,rmin,rmax,step,assist)=>({n,sets,rmin,rmax,step,assist:!!assist});
@@ -167,6 +168,8 @@ const addS=(s,m)=>guard(async()=>{if(db)await db.collection('sessions').doc(s.id
 const delS=id=>guard(async()=>{if(db)await db.collection('sessions').doc(id).delete();else{S=S.filter(x=>x.id!==id);LS.set('gym-sessions',S)}},'삭제했어요');
 
 function start(id){const d=R.days.find(x=>x.id===id);if(!d)return;
+ if(draft&&hasRec()){if(draft.day===id){home=false;render();scrollTo(0,0)}else toast('하던 운동을 먼저 저장하거나 지워 주세요');return}
+ home=false;
  draft={day:d.id,name:d.name,start:null,cardio:'',ex:d.ex.map(e=>{const g=sugg(e);return{n:e.n,assist:!!e.assist,sets:Array.from({length:e.sets},()=>({w:g?g.w:'',r:'',ok:false}))}})};
  LS.set('gym-draft',draft);render();scrollTo(0,0)}
 function nextDay(){if(!R||!R.days.length)return null;const l=S.find(s=>s.day!=='cardio');if(!l)return R.days[0].id;const i=R.days.findIndex(d=>d.id===l.day);return R.days[(i+1)%R.days.length].id}
@@ -174,8 +177,9 @@ function nextDay(){if(!R||!R.days.length)return null;const l=S.find(s=>s.day!=='
 function vToday(){
  if(!ready.r)return '<p class="mute" style="margin-top:20px">불러오는 중…</p>';
  if(edI!=null&&editR)return vEdit();
- if(!draft){const days=R?R.days:[],nx=nextDay();
+ if(!draft||home){const days=R?R.days:[],nx=nextDay();
   return `<h2>내 루틴</h2><p class="mute">이번 주 <b class="num" style="font-size:18px;color:var(--ink)">${weekCount()}</b>회 운동 · 루틴을 누르면 바로 시작해요</p>
+  ${vCont()}
   <div class="rlist">${days.map((d,di)=>`<div class="rcard${d.id===nx&&days.length>1?' next':''}"><button class="rgo" data-act="start" data-id="${esc(d.id)}"><b>${esc(d.name)}</b>${d.id===nx&&days.length>1?'<span class="tag" style="margin-top:4px">다음 순서</span>':''}
    <span class="rminis">${d.ex.map(e=>`<svg class="mini" data-n="${esc(e.n)}" viewBox="0 0 100 100" aria-hidden="true"></svg>`).join('')}</span>
    <span class="mute">${d.ex.length?d.ex.map(e=>esc(e.n)).join(' · '):'운동이 없어요. 편집에서 추가하세요'}</span></button>
@@ -193,7 +197,7 @@ function vToday(){
  ${vAdd()}
  <div class="card"><label class="field">유산소 (분, 선택)<input inputmode="numeric" data-in="cardio" value="${esc(draft.cardio)}"></label></div>
  ${dayDiff()?`<button class="btn" data-act="toR" style="width:100%;margin-top:16px">이 구성을 '${esc(draft.name)}' 루틴으로 저장</button>`:''}
- <div class="row" style="margin-top:16px"><button class="btn pri" data-act="finish" style="flex:1">운동 기록 저장</button><button class="btn ghost" data-act="cancel">${ask==='cancel'?'정말 지울까요?':hasRec()?'기록 지우고 나가기':'나가기'}</button></div>`}
+ <div class="row" style="margin-top:16px"><button class="btn pri" data-act="finish" style="flex:1">운동 기록 저장</button></div>`}
 
 function vAdd(){
  if(!addOpen)return `<button class="btn" data-act="addOpen" style="width:100%;margin-top:12px">+ 운동 추가</button>`;
@@ -238,6 +242,11 @@ function drawBody(){const s=$('#bsvg');if(!s)return;const W=s.clientWidth,H=s.cl
 
 // 편집 내용은 바꾸는 즉시 저장. 되돌리기는 편집을 열 때의 루틴(edOrig)으로 복구
 let edOrig=null;
+// 앱을 켜면 항상 내 루틴부터. 하던 운동은 남아 있고 '이어서 하기'로 돌아감
+let home=true;
+function goHome(){home=true;addOpen=false;if(draft&&!hasRec())endDraft();else render();scrollTo(0,0)}
+function vCont(){if(!draft)return '';const n=draft.ex.reduce((a,x)=>a+x.sets.filter(t=>t.ok).length,0);
+ return `<div class="card" style="border-color:var(--red)"><h3>하던 운동: ${esc(draft.name)}</h3><p class="mute">끝낸 세트 ${n}개</p><div class="row" style="margin-top:10px"><button class="btn pri" data-act="resume" style="flex:1">이어서 하기</button><button class="btn ghost" data-act="cancel">${ask==='cancel'?'정말 지울까요?':'기록 지우기'}</button></div></div>`}
 const restOf=(d,r)=>(d&&+d.rest)||(r&&+r.rest)||90;
 function autoR(){if(!editR||edI==null)return;const c=JSON.parse(JSON.stringify(editR)),d=c.days[edI];if(!d||(!d.name.trim()&&!d.ex.length))return;
  if(!d.name.trim())d.name='내 루틴 '+(edI+1);for(const x of c.days)for(const e of x.ex)e.sets=Math.max(1,Math.round(+e.sets)||1);R=c;LS.set('gym-routine',R)}
@@ -251,7 +260,7 @@ function vEdit(){const d=editR.days[edI],di=edI;
  <div class="row" style="margin-top:16px"><button class="btn pri" data-act="saveR" style="flex:1">완료</button><button class="btn ghost" data-act="resetR">되돌리기</button>${R&&R.days.some(x=>x.id===d.id)?`<button class="btn ghost" data-act="delDay">${ask==='del'?'정말 삭제?':'루틴 삭제'}</button>`:''}</div>`}
 
 function render(){
- autoR();
+ autoR();if(!draft)home=true;$('#bk').hidden=!(draft&&!home&&tab==='today'&&edI==null);
  if(bodyRO){bodyRO.disconnect();bodyRO=null}
  document.querySelectorAll('nav button').forEach(b=>b.setAttribute('aria-selected',b.dataset.tab===tab));
  const v={today:vToday,hist:vHist,body:vBody,set:vSet}[tab]();
@@ -402,7 +411,7 @@ function vSet(){const vib=NA.get('gym-alarm')==='vib';return `<h2>설정</h2>
 window.gymIdle=()=>!draft&&edI==null;
 window.gymUpd=m=>toast({latest:'이미 최신 버전이에요',wait:'새 버전을 받았어요. 운동이나 편집이 끝나면 적용돼요',fail:'업데이트를 확인하지 못했어요. 인터넷을 확인해 주세요',apk:'새 설치 파일이 필요한 업데이트예요. Claude에게 설치 파일을 받아 주세요'}[m]||m);
 window.gymRefresh=()=>{if(tab==='set')render();else tick()};
-window.gymBack=()=>{if(edI!=null){editR=null;edI=null;addOpen=false;render();return true}if(addOpen){addOpen=false;render();return true}if(tab!=='today'){tab='today';render();return true}return false};
+window.gymBack=()=>{if(edI!=null){editR=null;edI=null;addOpen=false;render();return true}if(addOpen){addOpen=false;render();return true}if(tab!=='today'){tab='today';render();return true}if(draft&&!home){goHome();return true}return false};
 window.gymImport=()=>{try{const d=JSON.parse(NA.loaded()),ok=s=>s&&typeof s.id==='string'&&/^\d{4}-\d\d-\d\d$/.test(s.date)&&(!s.ex||s.ex.every(x=>x.n&&Array.isArray(x.sets)));
  if(!d||!Array.isArray(d.sessions)||!d.sessions.every(ok))throw 0;
  const have=new Set(S.map(s=>s.id)),add=d.sessions.filter(s=>!have.has(s.id));S=S.concat(add);sortS();LS.set('gym-sessions',S);
@@ -440,6 +449,8 @@ document.addEventListener('click',ev=>{
  else if(a==='rest+'){if(restEnd)setRest(restEnd+30000)}
  else if(a==='rest-'){if(restEnd){setRest(restEnd-30000);tick()}}
  else if(a==='restx'){stopRest()}
+ else if(a==='home')goHome();
+ else if(a==='resume'){home=false;render();scrollTo(0,0)}
  else if(a==='toR'){const r=JSON.parse(JSON.stringify(R)),d=r.days.find(x=>x.id===draft.day);if(d){const old=d.ex;d.ex=draft.ex.map(x=>({...(old.find(e=>e.n===x.n)||defOf(x.n)||E(x.n,3,8,12,2.5)),sets:x.sets.length,assist:!!x.assist}));saveR(r).then(render)}}
  else if(a==='cancel'){if(prev==='cancel'||!hasRec()){draft=null;addOpen=false;LS.set('gym-draft',null);stopRest()}else ask='cancel';render()}
  else if(a==='finish'){const ex=doneEx();
