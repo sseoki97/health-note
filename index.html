@@ -118,7 +118,7 @@ td.r,th.r{text-align:end;white-space:nowrap}
 {
 const $=s=>document.querySelector(s);
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const VER=7;// 고칠 때마다 1씩 올리기 (release.sh가 확인)
+const VER=8;// 고칠 때마다 1씩 올리기 (release.sh가 확인)
 const NA=window.Native;let SEED={};try{SEED=JSON.parse(NA.seed()||'{}')||{}}catch(e){}
 const LS={get(k,d){try{const v=NA.get(k);return v?JSON.parse(v):d}catch(e){return d}},set(k,v){if(v==null)NA.del(k);else if(!NA.set(k,JSON.stringify(v)))throw Error('save')}};
 const E=(n,sets,rmin,rmax,step,assist)=>({n,sets,rmin,rmax,step,assist:!!assist});
@@ -495,6 +495,10 @@ function routineIn(){if(NA.get('gym-rt')===RT.tag)return false;const c=LS.get('g
  if(!done){if(c)LS.set('gym-routine-old',c);const ids=RT.days.map(d=>d.id);
   LS.set('gym-routine',{rest:(c&&c.rest)||90,days:RT.days.map(d=>(d.id==='A'&&old.find(x=>x.id==='A'))||d).concat(old.filter(x=>!ids.includes(x.id)))})}
  NA.set('gym-rt',RT.tag);return !done}
+// 부탁받은 운동 기록 배포: 기록마다 한 번만 넣음 (지워도 다시 안 들어감, 같은 날짜 기록이 있으면 건너뜀)
+const ADD=[{"id":"s1798628400000","date":"2026-12-30","day":"A","name":"상체","dur":0,"cardio":0,"note":"나중에 추가한 기록. 사이드 레터럴 레이즈 횟수 미기록","ex":[{"n":"시티드 사이드 레터럴 레이즈","assist":false,"sets":[{"w":4,"r":"","ok":true},{"w":4,"r":"","ok":true},{"w":4,"r":"","ok":true},{"w":6,"r":"","ok":true},{"w":6,"r":"","ok":true},{"w":4,"r":"","ok":true}]},{"n":"덤벨 숄더프레스","assist":false,"sets":[{"w":10,"r":8,"ok":true},{"w":10,"r":8,"ok":true},{"w":10,"r":8,"ok":true}]}]}];
+function addIn(){const dn=LS.get('gym-added',[]),t=ADD.filter(s=>!dn.includes(s.id));if(!t.length)return 0;const c=LS.get('gym-sessions',[]),a=t.filter(s=>!c.some(x=>x.id===s.id||(x.date===s.date&&x.day!=='cardio')));
+ if(a.length)LS.set('gym-sessions',c.concat(a).sort((x,y)=>x.date<y.date?1:x.date>y.date?-1:(x.id<y.id?1:-1)));LS.set('gym-added',dn.concat(t.map(s=>s.id)));return a.length}
 // 설치 파일에 담아 온 기록 넣기: 처음이면 전부, 이미 쓰던 앱이면 새로 생긴 날짜만
 function seedIn(){const t=NA.get('gym-seeded'),n=SEED.sessions||[];if(t===(SEED.tag||'2'))return;
  if(!t){if(SEED.routine)LS.set('gym-routine',SEED.routine);if(n.length)LS.set('gym-sessions',n);if(SEED.inbody)LS.set('gym-inbody',SEED.inbody)}
@@ -502,7 +506,7 @@ function seedIn(){const t=NA.get('gym-seeded'),n=SEED.sessions||[];if(t===(SEED.
  NA.set('gym-seeded',SEED.tag||'2')}
 (async()=>{
  let d=null;try{d=window.claude&&window.claude.use?await window.claude.use('db'):null}catch(e){}
- if(!d){seedIn();if(routineIn())setTimeout(()=>toast('내 루틴을 넣었어요'),300);{const q=LS.get('gym-rest',0);if(q>Date.now())restEnd=q}R=LS.get('gym-routine',null);S=LS.get('gym-sessions',[]);B=LS.get('gym-inbody',{list:[]});ready={r:1,s:1,b:1};render();return}
+ if(!d){seedIn();{const a=routineIn(),n=addIn(),m=[a&&'내 루틴',n&&'운동 기록 '+n+'개'].filter(Boolean);if(m.length)setTimeout(()=>toast(m.join(' + ')+' 넣었어요'),300)}{const q=LS.get('gym-rest',0);if(q>Date.now())restEnd=q}R=LS.get('gym-routine',null);S=LS.get('gym-sessions',[]);B=LS.get('gym-inbody',{list:[]});ready={r:1,s:1,b:1};render();return}
  db=d;const timer=setTimeout(()=>{note='저장소에 아직 연결되지 않았어요. 인터넷 연결을 확인해 주세요.';render()},10000);
  const fresh=m=>{if(m&&!m.fromCache){clearTimeout(timer);if(note){note=''}}};
  const fail=()=>{clearTimeout(timer);note='저장소 연결이 끊겼어요. 페이지를 새로 열어 주세요.';render()};
