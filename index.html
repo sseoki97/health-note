@@ -118,7 +118,7 @@ td.r,th.r{text-align:end;white-space:nowrap}
 {
 const $=s=>document.querySelector(s);
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const VER=5;// 고칠 때마다 1씩 올리기 (release.sh가 확인)
+const VER=6;// 고칠 때마다 1씩 올리기 (release.sh가 확인)
 const NA=window.Native;let SEED={};try{SEED=JSON.parse(NA.seed()||'{}')||{}}catch(e){}
 const LS={get(k,d){try{const v=NA.get(k);return v?JSON.parse(v):d}catch(e){return d}},set(k,v){if(v==null)NA.del(k);else if(!NA.set(k,JSON.stringify(v)))throw Error('save')}};
 const E=(n,sets,rmin,rmax,step,assist)=>({n,sets,rmin,rmax,step,assist:!!assist});
@@ -238,12 +238,13 @@ function drawBody(){const s=$('#bsvg');if(!s)return;const W=s.clientWidth,H=s.cl
 
 // 편집 내용은 바꾸는 즉시 저장. 되돌리기는 편집을 열 때의 루틴(edOrig)으로 복구
 let edOrig=null;
+const restOf=(d,r)=>(d&&+d.rest)||(r&&+r.rest)||90;
 function autoR(){if(!editR||edI==null)return;const c=JSON.parse(JSON.stringify(editR)),d=c.days[edI];if(!d||(!d.name.trim()&&!d.ex.length))return;
  if(!d.name.trim())d.name='내 루틴 '+(edI+1);for(const x of c.days)for(const e of x.ex)e.sets=Math.max(1,Math.round(+e.sets)||1);R=c;LS.set('gym-routine',R)}
 function addToRoutine(names){const c=JSON.parse(JSON.stringify(R)),d=c&&c.days.find(x=>x.id===draft.day);if(!d)return false;let n=0;for(const k of names)if(!d.ex.some(e=>e.n===k)){d.ex.push({...(defOf(k)||E(k,3,8,12,2.5))});n++}if(n){R=c;LS.set('gym-routine',R)}return n>0}
 function vEdit(){const d=editR.days[edI],di=edI;
  return `<h2>${d.name?esc(d.name)+' 편집':'새 루틴'}</h2><p class="mute">바꾸는 대로 자동 저장돼요. 증량 kg만큼 다음 추천 무게가 바뀌어요.</p>
- <div class="card"><div class="row"><label class="field" style="flex:1">루틴 이름<input data-ed="dname" data-d="${di}" value="${esc(d.name)}" placeholder="예: 등, 가슴, 어깨, 하체"></label><label class="field" style="width:120px">세트 휴식(초)<input inputmode="numeric" data-ed="rest" value="${esc(editR.rest)}"></label></div></div>
+ <div class="card"><div class="row"><label class="field" style="flex:1">루틴 이름<input data-ed="dname" data-d="${di}" value="${esc(d.name)}" placeholder="예: 등, 가슴, 어깨, 하체"></label><label class="field" style="width:120px">세트 휴식(초)<input inputmode="numeric" data-ed="rest" data-d="${di}" value="${esc(restOf(d,editR))}"></label></div></div>
  <div class="card edlist">${d.ex.length?d.ex.map((e,i)=>`<div class="edrow" data-item="${i}"><div class="nm exn"><button class="hdl" data-drag="ed" aria-label="끌어서 순서 바꾸기">≡</button><svg class="mini" data-n="${esc(e.n)}" viewBox="0 0 100 100" aria-hidden="true"></svg><b>${esc(e.n)}</b></div><label class="field">세트<input inputmode="numeric" data-ed="sets" data-d="${di}" data-i="${i}" value="${esc(e.sets)}"></label><label class="field">최소회<input inputmode="numeric" data-ed="rmin" data-d="${di}" data-i="${i}" value="${esc(e.rmin)}"></label><label class="field">최대회<input inputmode="numeric" data-ed="rmax" data-d="${di}" data-i="${i}" value="${esc(e.rmax)}"></label><label class="field">증량kg<input inputmode="decimal" data-ed="step" data-d="${di}" data-i="${i}" value="${esc(e.step)}"></label><button class="x" data-act="delEx" data-d="${di}" data-i="${i}" aria-label="${esc(e.n)} 빼기">×</button>
   <label class="ck nm"><input type="checkbox" data-ed="assist" data-d="${di}" data-i="${i}"${e.assist?' checked':''}> 보조 무게 운동 (어시스트 풀업처럼 보조가 줄어야 성장)</label></div>`).join(''):'<p class="mute">아직 운동이 없어요. 아래에서 추가하세요.</p>'}</div>
  ${vAdd()}
@@ -405,7 +406,7 @@ window.gymBack=()=>{if(edI!=null){editR=null;edI=null;addOpen=false;render();ret
 window.gymImport=()=>{try{const d=JSON.parse(NA.loaded()),ok=s=>s&&typeof s.id==='string'&&/^\d{4}-\d\d-\d\d$/.test(s.date)&&(!s.ex||s.ex.every(x=>x.n&&Array.isArray(x.sets)));
  if(!d||!Array.isArray(d.sessions)||!d.sessions.every(ok))throw 0;
  const have=new Set(S.map(s=>s.id)),add=d.sessions.filter(s=>!have.has(s.id));S=S.concat(add);sortS();LS.set('gym-sessions',S);
- if(d.routine&&Array.isArray(d.routine.days)&&d.routine.days.every(x=>Array.isArray(x.ex))){R=d.routine;LS.set('gym-routine',R)}
+ if(d.routine&&Array.isArray(d.routine.days)&&d.routine.days.every(x=>Array.isArray(x.ex))){R=d.routine;editR=null;edI=null;LS.set('gym-routine',R)}
  if(d.inbody&&Array.isArray(d.inbody.list)){const k=b=>b.d+'|'+b.w+'|'+b.bf,hv=new Set(B.list.map(k));B={...B,list:B.list.concat(d.inbody.list.filter(b=>b&&b.d&&!hv.has(k(b)))).sort((a,b)=>a.d<b.d?-1:1)};LS.set('gym-inbody',B)}
  render();toast('운동 기록 '+add.length+'개를 가져왔어요')}catch(e){toast('헬스 노트 백업 파일이 아니에요')}};
 const sortS=()=>S.sort((a,b)=>a.date<b.date?1:a.date>b.date?-1:(a.id<b.id?1:-1));
@@ -426,7 +427,7 @@ document.addEventListener('click',ev=>{
  const prev=ask;ask='';
  if(a==='start')start(b.dataset.id);
  else if(a==='mkdef')saveR(JSON.parse(JSON.stringify(DEF))).then(render);
- else if(a==='ok'){const t=draft.ex[i].sets[j];t.ok=!t.ok;if(t.ok){if(!draft.start||stale())draft.start=Date.now();draft.last=Date.now();if(t.r===''){t.r=(defOf(draft.ex[i].n)||{}).rmax||''}setRest(Date.now()+((R&&+R.rest)||90)*1000)}LS.set('gym-draft',draft);render()}
+ else if(a==='ok'){const t=draft.ex[i].sets[j];t.ok=!t.ok;if(t.ok){if(!draft.start||stale())draft.start=Date.now();draft.last=Date.now();if(t.r===''){t.r=(defOf(draft.ex[i].n)||{}).rmax||''}setRest(Date.now()+restOf(R&&R.days.find(x=>x.id===draft.day),R)*1000)}LS.set('gym-draft',draft);render()}
  else if(a==='addOpen'){addOpen=true;addSel=[];addName='';render()}
  else if(a==='addClose'){addOpen=false;render()}
  else if(a==='addTool'){addTool=b.dataset.q;render()}
@@ -469,7 +470,7 @@ document.addEventListener('click',ev=>{
 document.addEventListener('input',ev=>{const t=ev.target;
  if(t.dataset.in){if(t.dataset.in==='cardio')draft.cardio=t.value;else draft.ex[+t.dataset.i].sets[+t.dataset.j][t.dataset.in]=t.value;draft.act=Date.now();LS.set('gym-draft',draft)}
  else if(t.dataset.ed&&editR){const k=t.dataset.ed,d=editR.days[+t.dataset.d];
-  if(k==='rest')editR.rest=+t.value||90;else if(k==='dname')d.name=t.value;
+  if(k==='rest')d.rest=+t.value||90;else if(k==='dname')d.name=t.value;
   else{const e=d.ex[+t.dataset.i];e[k]=k==='assist'?t.checked:k==='n'?t.value:(+t.value||0)}autoR()}
  else if(t.id==='addName'){addName=t.value}
  else if(t.id==='exSel'){exSel=t.value;render()}});
